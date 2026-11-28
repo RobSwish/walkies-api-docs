@@ -35,7 +35,7 @@ info:
 
     ## Subscription
     The API requires a **Walkies API subscription**. Requests from accounts without an active Walkies API subscription receive a `403` response.
-  version: 1.5.0
+  version: 1.6.0
   contact:
     name: Walkies Support
     url: https://walkies.app
@@ -3678,6 +3678,10 @@ paths:
                   items:
                     type: string
                   description: Pet IDs to include
+                additionalServiceIDs:
+                  type: array
+                  items: { type: string }
+                  description: Optional add-on services booked with it (ids from GET /services). An unknown id is refused.
                 teamMemberIDs:
                   type: array
                   items:
@@ -3802,6 +3806,11 @@ paths:
               type: object
               required: [customerID]
               properties:
+                receipt:
+                  type: boolean
+                  description: >-
+                    true creates a receipt: the invoice is saved already paid in full by paymentMethod (required,
+                    and not Payment link), with one payment for the whole amount, and the client gets a receipt.
                 pricingProtocol:
                   type: string
                   enum: [legacy-total-v1, service-subtotal-v2]
@@ -4104,6 +4113,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/Activity'
   /walks/{id}:
+    patch:
+      summary: Update a finished walk
+      description: >-
+        Change a finished walk's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a walk
+      description: >-
+        Delete a finished walk and its report. 409 while it is in progress.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
     get:
       summary: Get Walk
       tags: [Walks]
@@ -4165,6 +4217,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/Activity'
   /hikes/{id}:
+    patch:
+      summary: Update a finished hike
+      description: >-
+        Change a finished hike's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a hike
+      description: >-
+        Delete a finished hike and its report. 409 while it is in progress.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
     get:
       summary: Get Hike
       tags: [Hikes]
@@ -4226,6 +4321,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/Activity'
   /runs/{id}:
+    patch:
+      summary: Update a finished run
+      description: >-
+        Change a finished run's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a run
+      description: >-
+        Delete a finished run and its report. 409 while it is in progress.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
     get:
       summary: Get Run
       tags: [Runs]
@@ -4287,6 +4425,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/Activity'
   /taxis/{id}:
+    patch:
+      summary: Update a finished taxi
+      description: >-
+        Change a finished taxi's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a taxi
+      description: >-
+        Delete a finished taxi and its report. 409 while it is in progress.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
     get:
       summary: Get Taxi
       tags: [Taxis]
@@ -4353,6 +4534,49 @@ paths:
                 items:
                   $ref: '#/components/schemas/PetSitting'
   /petsittings/{id}:
+    patch:
+      summary: Update a finished pet sitting
+      description: >-
+        Change a finished pet sitting's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a pet sitting
+      description: >-
+        Delete a finished pet sitting and its report. 409 while it is in progress.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
     get:
       summary: Get Pet Sitting
       tags: [Pet Sittings]
@@ -4498,6 +4722,9 @@ paths:
                 mileRate:
                   type: integer
                   description: Pay per mile in MINOR UNITS (pence/cents) — × 100, e.g. £0.45 = 45.
+                availableToBook:
+                  type: boolean
+                  description: Whether clients can choose this team member when booking online. Admin or Sub Admin (only an Admin for an Admin).
                 serviceRates:
                   type: object
                   description: Per-service pay rates, keyed by service id; each value in MINOR UNITS (pence/cents).
@@ -6821,6 +7048,14 @@ paths:
                     service has a different cadence (perService/perDay/perNight) the response includes a
                     `warning` and the dates are NOT auto-adjusted — review them and pass startDate/endDate
                     if the duration should change.
+                petIDs:
+                  type: array
+                  items: { type: string }
+                  description: >-
+                    Optional, Admin or Sub Admin only. REPLACES the pets on the appointment (ids from GET /pets).
+                    The clients and the address follow the pets, the pets are stamped on every catalogue line,
+                    the overlap check runs again, and surcharges are re-resolved unless billing is frozen. Refused
+                    (409) for a pending prepaid request.
                 additionalServiceIDs:
                   type: array
                   items:
@@ -8007,3 +8242,873 @@ paths:
                           type: array
                           items: { type: object, properties: { id: { type: string }, name: { type: string } } }
                   truncated: { type: boolean, description: Present (true) when the trips list was capped at 1000 entries }
+  /walks/{id}/updates:
+    get:
+      summary: List walk timeline
+      description: >-
+        Every timeline entry on the walk, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a walk timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /walks/{id}/updates/{updateID}:
+    patch:
+      summary: Update a walk timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a walk timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Walks]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /hikes/{id}/updates:
+    get:
+      summary: List hike timeline
+      description: >-
+        Every timeline entry on the hike, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a hike timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /hikes/{id}/updates/{updateID}:
+    patch:
+      summary: Update a hike timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a hike timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Hikes]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /runs/{id}/updates:
+    get:
+      summary: List run timeline
+      description: >-
+        Every timeline entry on the run, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a run timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /runs/{id}/updates/{updateID}:
+    patch:
+      summary: Update a run timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a run timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Runs]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /taxis/{id}/updates:
+    get:
+      summary: List taxi timeline
+      description: >-
+        Every timeline entry on the taxi, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a taxi timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /taxis/{id}/updates/{updateID}:
+    patch:
+      summary: Update a taxi timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a taxi timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /petsittings/{id}/updates:
+    get:
+      summary: List pet sitting timeline
+      description: >-
+        Every timeline entry on the pet sitting, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a pet sitting timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /petsittings/{id}/updates/{updateID}:
+    patch:
+      summary: Update a pet sitting timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a pet sitting timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Pet Sittings]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/{id}/payments:
+    post:
+      summary: Record a payment
+      description: >-
+        Record a payment received by hand (part, deposit or the rest). The invoice is marked paid when payments reach its total. A tip only rides on the payment that settles it. Card payments come through Walkies Pay and cannot be recorded. The response carries paymentID. 409 if already paid.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, paymentMethod]
+              properties:
+                amount: { type: integer, description: MINOR units, no more than is owed }
+                paymentMethod: { type: string, enum: [Bank transfer, PayPal, Venmo, Cash, Cheque, Zelle, Cash App, Other, None] }
+                datePaid: { type: string, format: date-time }
+                type: { type: string, enum: [regular, deposit] }
+                tip: { type: integer, description: MINOR units, only on the settling payment }
+                otherService: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/{id}/payments/{paymentID}:
+    patch:
+      summary: Update a payment
+      description: >-
+        Change a payment recorded by hand (amount, date, method, type). Card payments and credit are refused (409). The invoice is marked paid or unpaid to match.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: paymentID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                amount: { type: integer }
+                datePaid: { type: string, format: date-time }
+                paymentMethod: { type: string }
+                type: { type: string, enum: [regular, deposit] }
+                otherService: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a payment
+      description: >-
+        Remove a payment recorded by hand, and any tip it carried. The invoice is marked unpaid if it no longer adds up.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: paymentID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/{id}/unpay:
+    post:
+      summary: Mark invoice unpaid
+      description: >-
+        Mark a paid invoice unpaid. deletePayments also removes its payments, only when every one was recorded by hand.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deletePayments: { type: boolean }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/{id}/lines:
+    patch:
+      summary: Update invoice lines
+      description: >-
+        Replace the lines of an invoice with nothing paid, credited or pre-paid on it. Each entry is a line id already on the invoice (kept, with any changes) or a service id (added). The total, discount cap and tax are worked out again; surcharges stay.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [services]
+              properties:
+                services:
+                  type: array
+                  items:
+                    type: object
+                    required: [id]
+                    properties:
+                      id: { type: string }
+                      quantity: { type: integer, minimum: 1, maximum: 1000 }
+                      amount: { type: integer, description: Price for one, MINOR units }
+                      title: { type: string }
+                      description: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/{id}/duplicate:
+    post:
+      summary: Duplicate invoice
+      description: >-
+        A new unpaid invoice with the same client and lines, dated today, with no payments, tip, surcharges, automatic discounts or appointment links.
+      tags: [Invoices]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /invoices/from-appointments:
+    post:
+      summary: Invoice appointments
+      description: >-
+        Invoice confirmed appointments, linked to them both ways, priced like every appointment invoice (lines, surcharges, discounts, travel, tips and tax from the appointments). Appointments already invoiced, requested or declined are refused (409). customerID chooses the client when the appointments have several.
+      tags: [Invoices]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [appointmentIDs]
+              properties:
+                appointmentIDs: { type: array, items: { type: string }, maxItems: 100 }
+                customerID: { type: string }
+                paymentMethod: { type: string }
+                notes: { type: string }
+      responses:
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /settings/vaccination-reminders:
+    get:
+      summary: Get vaccination reminder settings
+      description: >-
+        Whether automatic vaccination reminders are on, the days before a due date (leadDays), on the day, and the days after it is overdue (overdueDays).
+      tags: [Settings]
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    patch:
+      summary: Update vaccination reminder settings
+      description: >-
+        Change the automatic vaccination reminders. Admin or Sub Admin.
+      tags: [Settings]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                enabled: { type: boolean }
+                leadDays: { type: array, items: { type: integer, enum: [30, 14, 7, 3, 1] } }
+                alertOnDueDay: { type: boolean }
+                overdueDays: { type: array, items: { type: integer, enum: [7, 30] } }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /customers/{id}/notification-settings:
+    get:
+      summary: Get a client's notification settings
+      description: >-
+        The client's own channel and event settings for each owner, with the defaults filled in. A message goes only when the company's and the client's settings are both on.
+      tags: [Customers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    patch:
+      summary: Update a client's notification settings
+      description: >-
+        Turn channels (emails, textMessages, whatsapp, pushNotifications) or events (walkFinished, invoiceCreated...) on or off for owner 1 or 2. Texts, WhatsApp and appointment reminders need the Max plan (403).
+      tags: [Customers]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                ownerNumber: { type: integer, enum: [1, 2] }
+              additionalProperties: { type: boolean }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /services/order:
+    post:
+      summary: Reorder services
+      description: >-
+        Every service id in the new order; each is saved with its position. Admin or Sub Admin.
+      tags: [Services]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /surcharges/order:
+    post:
+      summary: Reorder surcharges
+      description: >-
+        Every surcharge id in the new order; each is saved with its position. Admin or Sub Admin.
+      tags: [Surcharges]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids: { type: array, items: { type: string } }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /qualifications:
+    get:
+      summary: List qualifications
+      description: >-
+        The certificates, awards and insurance on the public profile.
+      tags: [Company]
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a qualification
+      description: >-
+        Add a certificate, award or insurance to the public profile. Admin or Sub Admin.
+      tags: [Company]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, info]
+              properties:
+                type: { type: string, enum: [certificate, award, insurance] }
+                info: { type: string, maxLength: 500 }
+      responses:
+        '201':
+          description: Created
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /qualifications/{id}:
+    patch:
+      summary: Update a qualification
+      description: >-
+        Change a qualification. Admin or Sub Admin.
+      tags: [Company]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                type: { type: string, enum: [certificate, award, insurance] }
+                info: { type: string, maxLength: 500 }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a qualification
+      description: >-
+        Remove a qualification. Admin or Sub Admin.
+      tags: [Company]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
