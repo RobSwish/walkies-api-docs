@@ -226,7 +226,7 @@ components:
           type: string
         type:
           type: string
-          enum: [walk, dropin, hike, run, taxi, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other, external, busy, holiday, birthday]
+          enum: [walk, dropin, hike, run, taxi, bus, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other, external, busy, holiday, birthday]
         title:
           type: string
           example: 1 Hour Walk
@@ -285,15 +285,20 @@ components:
           nullable: true
           description: >
             Pet sitting services only (per day, per night, boarding, home sitting, overnight).
-            False stops the assigned team member being booked for other services during the
-            stay. Unset or true changes nothing. Send null on update to clear it.
+            With availability checking on, false stops the assigned team member being booked
+            for anything that is not a stay during the stay. Stays never block each other
+            through this setting: capacity decides, and a home sitting or overnight always
+            blocks other services' stays. Unset or true changes nothing. Send null on update
+            to clear it.
         capacity:
           type: integer
           minimum: 1
           nullable: true
           description: >-
-            Optional. How many pets can book the same start time with one team member. Unset
-            means one booking at a time. Customer bookings cannot go over it.
+            Optional. How many pets can be booked at the same time with one team member: the
+            same start time, or overlapping dates for pet sitting stays. Unset means one
+            booking at a time, with any number of pets, while availability checking is on.
+            Customer bookings cannot go over it.
         bookingHours:
           type: object
           nullable: true
@@ -394,8 +399,9 @@ components:
         id: { type: string }
         title: { type: string }
         valueType: { type: string, enum: [fixed, percentage] }
-        amount: { type: integer, nullable: true, description: Minor units when valueType is fixed. A fixed amount applies once per appointment (a whole stay counts once); to apply it per day or per night the sitter raises the row quantity on the appointment or invoice. }
+        amount: { type: integer, nullable: true, description: Minor units when valueType is fixed. }
         percentage: { type: number, nullable: true }
+        cadence: { type: string, enum: [matchService, perService], description: "How a fixed amount is billed (\"Billed\" in the apps). matchService = Match the service, the default: for each night of a per-night stay, each day of a per-day stay, and once for other appointments. perService = Per appointment: once per appointment, a whole stay counts once. A discount code still comes off once per booking." }
         currency: { type: string, nullable: true }
         hidden: { type: boolean, description: "Automatically apply off: manual, or code-only." }
         requiresCode: { type: boolean, description: Only applies when a client types one of its codes. }
@@ -420,7 +426,7 @@ components:
         discountID: { type: string }
         discountTitle: { type: string, nullable: true, description: "The discount's title, or null when the discount was deleted." }
         valueType: { type: string, nullable: true, enum: [fixed, percentage] }
-        amount: { type: integer, nullable: true, description: Fixed discount in minor units when valueType is fixed. It comes off once per appointment (a whole stay counts once); to take it off per day or per night the sitter raises the row quantity on the appointment or invoice. }
+        amount: { type: integer, nullable: true, description: Fixed discount in minor units when valueType is fixed. }
         percentage: { type: number, nullable: true, description: Percentage when valueType is percentage. }
         currency: { type: string, nullable: true }
         active: { type: boolean, description: "The code's Active switch." }
@@ -463,8 +469,19 @@ components:
           type: number
           nullable: true
           minimum: 1
-          description: Fixed amount in pence/cents. Set when valueType is fixed. It is added once per appointment (a whole stay counts once); to add it per day or per night the sitter raises the row quantity on the appointment or invoice.
+          description: Fixed amount in pence/cents. Set when valueType is fixed.
           example: 500
+        cadence:
+          type: string
+          enum: [matchService, perService]
+          default: matchService
+          description: >-
+            How a fixed amount is billed ("Billed" in the apps). matchService
+            = Match the service, the default: for each night of a per-night
+            stay, each day of a per-day stay such as daycare, and once for
+            other appointments. perService = Per appointment: once per
+            appointment, a whole stay counts once. On an update, null or
+            matchService puts it back to the default. A percentage ignores it.
         percentage:
           type: number
           nullable: true
@@ -779,7 +796,7 @@ components:
           type: string
         type:
           type: string
-          enum: [walk, checkIn, hike, run, taxi, daycare, boarding, homeSitting, overnight, training, grooming, meetAndGreet, other, external, busy, holiday, birthday]
+          enum: [walk, checkIn, hike, run, taxi, bus, daycare, boarding, homeSitting, overnight, training, grooming, meetAndGreet, other, external, busy, holiday, birthday]
         status:
           type: string
           enum: [confirmed, requested, declined]
@@ -1221,6 +1238,8 @@ components:
               - run.finished
               - taxi.started
               - taxi.finished
+              - bus.started
+              - bus.finished
               - petsitting.started
               - petsitting.finished
               - petsitting.readyForPickup
@@ -1401,7 +1420,7 @@ components:
           type: integer
     Activity:
       type: object
-      description: A recorded walk, hike, run or taxi journey (shared WalkiesActivity model). Raw GPS and device identifiers are excluded.
+      description: A recorded walk, hike, run, taxi or bus journey (shared WalkiesActivity model). Raw GPS and device identifiers are excluded.
       properties:
         id:
           type: string
@@ -1899,6 +1918,14 @@ components:
           type: array
           items: { type: integer }
           description: Weekday numbers 0=Sunday..6=Saturday
+        serviceIDs:
+          type: array
+          items: { type: string }
+          description: >-
+            The services clients can book in this window, as service ids (see GET /services),
+            sorted and de-duplicated. An empty array means every service. Only client bookings
+            are limited: you and your team can still put any service in any window. A service
+            that has since been deleted keeps its id here until the window is edited.
     NotificationSettings:
       type: object
       description: >-
@@ -2174,6 +2201,9 @@ components:
           type: integer
           readOnly: true
         taxiCount:
+          type: integer
+          readOnly: true
+        busCount:
           type: integer
           readOnly: true
         petSittingCount:
@@ -2793,7 +2823,7 @@ paths:
                   example: 1 Hour Walk
                 type:
                   type: string
-                  enum: [walk, dropin, hike, run, taxi, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other]
+                  enum: [walk, dropin, hike, run, taxi, bus, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other]
                 amount:
                   type: integer
                   description: >-
@@ -2809,7 +2839,7 @@ paths:
                 allowOtherBookingsDuringStay:
                   type: boolean
                   nullable: true
-                  description: Pet sitting services only. False stops the assigned team member being booked for other services during the stay. Null clears it.
+                  description: Pet sitting services only. With availability checking on, false stops the assigned team member being booked for anything that is not a stay during the stay. Stays never block each other through this setting; a home sitting or overnight always blocks other services' stays. Null clears it.
                 description:
                   type: string
                 duration:
@@ -2820,8 +2850,10 @@ paths:
                   minimum: 1
                   nullable: true
                   description: >-
-                    Optional. How many pets can book the same start time with one team member. Unset
-                    means one booking at a time. Customer bookings cannot go over it.
+                    Optional. How many pets can be booked at the same time with one team member:
+                    the same start time, or overlapping dates for pet sitting stays. Unset means
+                    one booking at a time, with any number of pets, while availability checking is
+                    on. Customer bookings cannot go over it.
                 bookingHours:
                   type: object
                   nullable: true
@@ -2960,7 +2992,7 @@ paths:
                 allowOtherBookingsDuringStay:
                   type: boolean
                   nullable: true
-                  description: Pet sitting services only. False stops the assigned team member being booked for other services during the stay. Null clears it.
+                  description: Pet sitting services only. With availability checking on, false stops the assigned team member being booked for anything that is not a stay during the stay. Stays never block each other through this setting; a home sitting or overnight always blocks other services' stays. Null clears it.
                 description:
                   type: string
                 duration:
@@ -2970,8 +3002,10 @@ paths:
                   minimum: 1
                   nullable: true
                   description: >-
-                    Optional. How many pets can book the same start time with one team member. Unset
-                    means one booking at a time. Pass null to clear it.
+                    Optional. How many pets can be booked at the same time with one team member:
+                    the same start time, or overlapping dates for pet sitting stays. Unset means
+                    one booking at a time, with any number of pets, while availability checking is
+                    on. Pass null to clear it.
                 bookingHours:
                   type: object
                   nullable: true
@@ -3615,7 +3649,7 @@ paths:
             type: array
             items:
               type: string
-              enum: [walk, checkIn, hike, run, taxi, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other]
+              enum: [walk, checkIn, hike, run, taxi, bus, daycare, boarding, overnight, homeSitting, training, grooming, meetAndGreet, other]
       responses:
         '200':
           description: Success
@@ -4486,6 +4520,110 @@ paths:
                 $ref: '#/components/schemas/Activity'
         '404':
           description: Taxi not found
+  /buses:
+    get:
+      summary: List Buses
+      tags: [Buses]
+      parameters:
+        - name: active
+          in: query
+          schema:
+            type: string
+            enum: ['true', 'false']
+        - name: customerID
+          in: query
+          description: Only activities with this client's pets. Results come newest first, one page, and `cursor` is ignored.
+          schema:
+            type: string
+        - name: from
+          in: query
+          description: Started on or after this time. A date on its own (YYYY-MM-DD) is the start of that day in the company timezone. Newest first, one page.
+          schema:
+            type: string
+        - name: to
+          in: query
+          description: Started on or before this time. A date on its own includes the whole of that day in the company timezone.
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+        - name: cursor
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+  /buses/{id}:
+    patch:
+      summary: Update a finished bus
+      description: >-
+        Change a finished bus's startTime and endTime (the duration and the start and end of its timeline follow) and/or its notes. 409 while it is in progress.
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                startTime: { type: string, format: date-time }
+                endTime: { type: string, format: date-time }
+                notes: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a bus
+      description: >-
+        Delete a finished bus and its report. 409 while it is in progress.
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    get:
+      summary: Get Bus
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Activity'
+        '404':
+          description: Bus not found
   /petsittings:
     get:
       summary: List Pet Sittings
@@ -5968,9 +6106,10 @@ paths:
                 startTime: { type: string, description: '24-hour HH:mm' }
                 endTime: { type: string, description: '24-hour HH:mm' }
                 days: { type: array, items: { type: integer }, description: 'Weekday numbers 0=Sunday..6=Saturday' }
+                serviceIDs: { type: array, items: { type: string }, description: 'The services clients can book in this window, as service ids from GET /services. Duplicates are removed and the list is stored sorted. Omit it or send an empty array to allow every service. An id that is not one of your services is refused with 400.' }
       responses:
         '201': { description: Created, content: { application/json: { schema: { $ref: '#/components/schemas/AppointmentWindow' } } } }
-        '400': { description: Validation error }
+        '400': { description: "Validation error, including a serviceIDs entry that is not one of your services" }
   /appointment-windows/{id}:
     get:
       summary: Get Appointment Window
@@ -5993,8 +6132,10 @@ paths:
                 startTime: { type: string }
                 endTime: { type: string }
                 days: { type: array, items: { type: integer } }
+                serviceIDs: { type: array, items: { type: string }, description: 'Replaces the services clients can book in this window with this full set of service ids from GET /services. Send an empty array to allow every service again. Leave it out to keep the current services. An id that is not one of your services is refused with 400.' }
       responses:
         '200': { description: Updated, content: { application/json: { schema: { $ref: '#/components/schemas/AppointmentWindow' } } } }
+        '400': { description: "Validation error, including a serviceIDs entry that is not one of your services" }
         '422':
           description: "The request can't be accepted as it stands: `reason` is paymentMethod, primaryService or timezone."
         '404': { description: Not found }
@@ -7543,6 +7684,8 @@ paths:
                       - run.finished
                       - taxi.started
                       - taxi.finished
+                      - bus.started
+                      - bus.finished
                       - petsitting.started
                       - petsitting.finished
                       - petsitting.readyForPickup
@@ -8614,6 +8757,103 @@ paths:
       description: >-
         Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
       tags: [Taxis]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /buses/{id}/updates:
+    get:
+      summary: List bus timeline
+      description: >-
+        Every timeline entry on the bus, newest first: id, type, time, notes, petID, picture, video.
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    post:
+      summary: Add a bus timeline entry
+      description: >-
+        Add a timeline entry: a note, pee or poop (counted on the pet), a meal, water, medication and the like. Photos and videos are added from the apps. The response carries entryID.
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [note, played, ballThrow, breakfast, lunch, dinner, treat, pee, poop, water, medication, litterBox, packages, plants, mail, supplement, trash, clean, bathed, drying, dried, nails, haircut, faceCut, feetCut, privateAreasCut, deshed] }
+                notes: { type: string, description: Required for a note }
+                time: { type: string, format: date-time, description: Inside the activity; defaults to its end }
+                petID: { type: string }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+  /buses/{id}/updates/{updateID}:
+    patch:
+      summary: Update a bus timeline entry
+      description: >-
+        Change an entry's notes or time. The start and end entries move only with the activity's own times.
+      tags: [Buses]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string }
+        - name: updateID
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                notes: { type: string }
+                time: { type: string, format: date-time }
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: Invalid input
+        '404':
+          description: Not found
+    delete:
+      summary: Delete a bus timeline entry
+      description: >-
+        Remove an entry; a photo or video leaves the report and a pee or poop comes off the pet's count. The start and end cannot be removed.
+      tags: [Buses]
       parameters:
         - name: id
           in: path
