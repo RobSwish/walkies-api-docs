@@ -218,6 +218,15 @@ components:
           description: pending is a pet a new client added while asking to book; it becomes active with the client.
         customQuestionAnswers:
           $ref: '#/components/schemas/CustomQuestionAnswers'
+        notCompatiblePetIDs:
+          type: array
+          items:
+            type: string
+          description: >-
+            The pets this pet isn't compatible with ("Not compatible with" on the pet in the
+            apps): never with the same team member at overlapping times. Both pets list each
+            other. Read only here; change it with POST /pets/{id}/not-compatible. IDs of pets
+            since deleted may remain; ignore any you can't find.
 
     Service:
       type: object
@@ -385,6 +394,15 @@ components:
           type: integer
           nullable: true
           description: Optional floor on the billed time for an hourly service, in minutes.
+        color:
+          type: string
+          nullable: true
+          pattern: '^#[0-9A-F]{6}$'
+          example: '#4A90E2'
+          description: >-
+            The service's own appointment color, "#RRGGBB" in upper case. The apps show it on the
+            schedule when appointments are colored by service, and clients see it in Journal.
+            Null means the service uses its activity type color.
         hidden:
           type: boolean
           default: false
@@ -394,7 +412,11 @@ components:
 
     Discount:
       type: object
-      description: A catalogue discount (WAL-37), read-only in the API.
+      description: >-
+        A catalogue discount (WAL-37): the surcharge catalogue's shape with the
+        noun swapped. Created, updated and deleted with POST /discounts and
+        PATCH or DELETE /discounts/{id}, which take the same body as the
+        surcharge routes.
       properties:
         id: { type: string }
         title: { type: string }
@@ -407,6 +429,16 @@ components:
         requiresCode: { type: boolean, description: Only applies when a client types one of its codes. }
         startDate: { type: string, format: date-time, nullable: true }
         endDate: { type: string, format: date-time, nullable: true }
+        dateRanges:
+          type: array
+          description: >-
+            Every date window the discount applies on (WAL-240), the same as a
+            surcharge's dateRanges. startDate/endDate repeat the first.
+          items:
+            type: object
+            properties:
+              startDate: { type: string, format: date-time, nullable: true }
+              endDate: { type: string, format: date-time, nullable: true }
         repeatsAnnually: { type: boolean }
         daysOfWeek: { type: array, items: { type: integer } }
         serviceIDs: { type: array, items: { type: string } }
@@ -497,13 +529,29 @@ components:
           type: string
           format: date-time
           nullable: true
+        dateRanges:
+          type: array
+          maxItems: 20
+          description: >-
+            Every date window the surcharge applies on (WAL-240): it applies
+            when ANY window matches, and days of week, time of day and scope
+            still apply on top. Sorted by start date. A single date has the
+            same startDate and endDate. startDate/endDate above always repeat
+            the first window, for older integrations. A rule with only a
+            legacy window returns it here as one window (a bound may be null
+            on an open-ended one); a rule with no dates returns [].
+          items:
+            type: object
+            properties:
+              startDate: { type: string, format: date-time, nullable: true }
+              endDate: { type: string, format: date-time, nullable: true }
         repeatsAnnually:
           type: boolean
           default: false
           description: >-
-            When true the window's year is ignored (24 Dec to 2 Jan repeats
-            every year, wrapping New Year). Both startDate and endDate are
-            required for an annual window.
+            When true each window's year is ignored (24 Dec to 2 Jan repeats
+            every year, wrapping New Year). One setting for every window. Both
+            startDate and endDate are required for an annual window.
         daysOfWeek:
           type: array
           items:
@@ -897,6 +945,12 @@ components:
               type: string
             cadence:
               type: string
+            color:
+              type: string
+              nullable: true
+              description: >-
+                The service's color ("#RRGGBB") when it was saved on this appointment, or null.
+                The service's current color is on GET /services/{id}.
         additionalServices:
           type: array
           items:
@@ -1580,6 +1634,13 @@ components:
           additionalProperties:
             type: number
           description: Per-service pay rates keyed by service ID (pence/cents)
+        deactivatedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When the Admin deactivated them (active is then false). Null while they're active.
+            Deactivate with POST /team/{id}/deactivate and reactivate with POST /team/{id}/reactivate.
         workingHours:
           type: object
           description: Optional read-only weekday map, keys 0–6. Use the member working-hours route to edit; omitted from embedded appointment assignees.
@@ -2092,6 +2153,10 @@ components:
         logo:
           type: string
           nullable: true
+        logoDark:
+          type: string
+          nullable: true
+          description: The logo for dark backgrounds (Settings > Brand > Dark logo in the apps). Null when there is none; use `logo` then.
         cover:
           type: string
           nullable: true
@@ -2153,6 +2218,13 @@ components:
           type: integer
           nullable: true
           description: Minutes before the appointment the reminder is sent.
+        defaultInvoiceNote:
+          type: string
+          nullable: true
+          description: >-
+            The default invoice note (Invoice settings in the apps). Every new invoice starts with it
+            in its notes, after any notes of its own; changing it never touches existing invoices.
+            Null when there is none.
         bankTransfer:
           type: object
           nullable: true
@@ -2854,6 +2926,15 @@ paths:
                     the same start time, or overlapping dates for pet sitting stays. Unset means
                     one booking at a time, with any number of pets, while availability checking is
                     on. Customer bookings cannot go over it.
+                color:
+                  type: string
+                  nullable: true
+                  pattern: '^#[0-9A-Fa-f]{6}$'
+                  example: '#4A90E2'
+                  description: >-
+                    Optional appointment color for the service, a hex color "#RRGGBB" (stored upper
+                    case). Shown on the schedule when appointments are colored by service. Leave out,
+                    or send null or "", for the activity type color.
                 bookingHours:
                   type: object
                   nullable: true
@@ -3006,6 +3087,15 @@ paths:
                     the same start time, or overlapping dates for pet sitting stays. Unset means
                     one booking at a time, with any number of pets, while availability checking is
                     on. Pass null to clear it.
+                color:
+                  type: string
+                  nullable: true
+                  pattern: '^#[0-9A-Fa-f]{6}$'
+                  example: '#4A90E2'
+                  description: >-
+                    Appointment color for the service, a hex color "#RRGGBB" (stored upper case).
+                    Shown on the schedule when appointments are colored by service. Send null or ""
+                    to clear it, so the service uses its activity type color.
                 bookingHours:
                   type: object
                   nullable: true
@@ -3224,10 +3314,28 @@ paths:
                   type: string
                   format: date
                   description: Inclusive company-local calendar date. Offset-bearing date-times are accepted for compatibility and normalised to the containing company day.
+                dateRanges:
+                  type: array
+                  maxItems: 20
+                  description: >-
+                    Several date windows (WAL-240), up to 20; the surcharge
+                    applies when any of them matches. Each needs startDate and
+                    endDate (inclusive company-local dates, end not before
+                    start; the same date for a single day), and no two windows
+                    may have the same dates. Stored sorted by start date, with
+                    the first window also written as startDate/endDate. Send
+                    either dateRanges or startDate/endDate; startDate/endDate
+                    sent with dateRanges must equal its first window.
+                  items:
+                    type: object
+                    required: [startDate, endDate]
+                    properties:
+                      startDate: { type: string, format: date }
+                      endDate: { type: string, format: date }
                 repeatsAnnually:
                   type: boolean
                   default: false
-                  description: Both startDate and endDate are required when true.
+                  description: Both startDate and endDate (or dateRanges) are required when true. Applies to every window.
                 daysOfWeek:
                   type: array
                   items:
@@ -3312,6 +3420,10 @@ paths:
         startMinuteOfDay, endMinuteOfDay). Time bounds must be set or cleared
         together. An annual date bound cannot be cleared unless
         repeatsAnnually is also disabled (or both annual bounds remain set).
+        dateRanges replaces every date window and rewrites startDate/endDate
+        to its first; null or [] removes every date. A PATCH that sends only
+        startDate/endDate changes the one legacy window: the other windows
+        are removed unless that pair still equals the first window.
       tags: [Surcharges]
       parameters:
         - name: id
@@ -3351,6 +3463,19 @@ paths:
                   format: date
                   nullable: true
                   description: Inclusive company-local calendar date; null clears it.
+                dateRanges:
+                  type: array
+                  nullable: true
+                  maxItems: 20
+                  description: >-
+                    Replaces every date window (same rules as on create);
+                    null or [] removes every date, startDate/endDate included.
+                  items:
+                    type: object
+                    required: [startDate, endDate]
+                    properties:
+                      startDate: { type: string, format: date }
+                      endDate: { type: string, format: date }
                 repeatsAnnually:
                   type: boolean
                 daysOfWeek:
@@ -3742,7 +3867,10 @@ paths:
                     If the new appointment overlaps an existing one (same team member or pet), the
                     API returns 200 with `{ requiresConfirmation: true, warning }` and does NOT book.
                     Re-send the request with confirmOverlap=true to book anyway. (External API keys
-                    instead book immediately and get a `warning` on the created appointment.)
+                    instead book immediately and get a `warning` on the created appointment.) The same
+                    applies to the apps' other scheduling warnings (capacity, a stay, working hours) and
+                    to pets that aren't compatible (`reason: not_compatible_pets`): a pet booked with the
+                    same team member at an overlapping time as a pet in its notCompatiblePetIDs.
                 invoiceType:
                   type: string
                   enum: [none, single, whenStarted]
@@ -3891,6 +4019,11 @@ paths:
                   description: Defaults to your company's preferred payment method (Settings) when omitted.
                 notes:
                   type: string
+                  description: >-
+                    Notes the client sees on the invoice. When your company has a
+                    Default invoice note (Invoice settings), it is added after these
+                    notes, separated by a blank line, and never twice. Omit notes to
+                    get just the default note.
                 dueDate:
                   type: string
                   format: date-time
@@ -5588,6 +5721,10 @@ paths:
                   type: string
                 logo:
                   type: string
+                logoDark:
+                  type: string
+                  nullable: true
+                  description: An https URL of the logo for dark backgrounds. null or "" removes it.
                 color:
                   type: string
                 address:
@@ -5638,6 +5775,13 @@ paths:
                 appointmentReminderDelay:
                   type: number
                   description: Minutes before the appointment to send the reminder (e.g. 30).
+                defaultInvoiceNote:
+                  type: string
+                  nullable: true
+                  maxLength: 5000
+                  description: >-
+                    The default invoice note new invoices start with. Saved trimmed. An empty string or
+                    null removes it. Existing invoices never change.
                 bankTransfer:
                   type: object
                   description: Bank-transfer details. Deep-merged — send only the fields you're changing; send the whole object as null to clear it, or a sub-field as "" to clear that field.
@@ -6812,6 +6956,158 @@ paths:
           description: Only an Admin or Sub Admin can do this
         '404':
           description: Customer not found
+  /team/{id}/deactivation:
+    get:
+      summary: Check Before Deactivating a Team Member
+      description: >-
+        What deactivating this team member would do (WAL-166): how many upcoming appointments
+        they're assigned to, and how their place is billed. Only the company's Admin, on Walkies
+        Pro or Max.
+      tags: [Team]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Success
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: string }
+                  upcomingAppointmentCount:
+                    type: integer
+                    description: Appointments from now on, not started, they're assigned to (0 when already deactivated).
+                  billing:
+                    type: string
+                    enum: [stripe, store]
+                    description: stripe = their paid place stops being charged; store = an App Store or Google Play plan.
+        '400':
+          description: This team member can't be deactivated (the Admin, or yourself)
+        '403':
+          description: Only the company's Admin can deactivate team members
+        '409':
+          description: Deactivating team members needs Walkies Pro or Max (reason planRequired)
+  /team/{id}/deactivate:
+    post:
+      summary: Deactivate Team Member
+      description: >-
+        Deactivates a team member, as the Admin does from their page in the apps (WAL-166): their
+        data stays, they can't sign in or be booked or assigned, and their place isn't billed.
+        Their upcoming appointments (from now on, not started) go to reassignToID, or are left
+        unassigned. Only the company's Admin, on Walkies Pro or Max. Deactivating someone already
+        deactivated changes nothing but still moves any appointments left on them.
+      tags: [Team]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reassignToID:
+                  type: string
+                  description: An active team member to take their upcoming appointments. Leave it out to leave them unassigned.
+      responses:
+        '200':
+          description: Deactivated
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/TeamMember'
+                  - type: object
+                    properties:
+                      reassignedAppointmentCount: { type: integer }
+                      unassignedAppointmentCount: { type: integer }
+        '400':
+          description: This team member can't be deactivated, or reassignToID isn't an active team member
+        '403':
+          description: Only the company's Admin can deactivate team members
+        '409':
+          description: Deactivating team members needs Walkies Pro or Max (reason planRequired)
+  /team/{id}/reactivate:
+    post:
+      summary: Reactivate Team Member
+      description: >-
+        Reactivates a deactivated team member (WAL-166). Only the company's Admin. Needs a free
+        place on an App Store or Google Play plan. Reactivating someone active changes nothing.
+      tags: [Team]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Reactivated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamMember'
+        '400':
+          description: This team member can't be reactivated
+        '403':
+          description: Only the company's Admin can reactivate team members
+        '409':
+          description: No free place on the plan (reason noSeat), or the plan doesn't include it (reason planRequired)
+  /pets/{id}/not-compatible:
+    post:
+      summary: Change Not Compatible Pets
+      description: >-
+        Adds pets to, or removes them from, this pet's "Not compatible with" list (WAL-328), as Pet
+        details in the apps does. Both pets change together. Pets that aren't compatible are never
+        booked with the same team member at overlapping times from the client apps, and the sitter
+        apps (and this API) warn before scheduling them together. Admin and Sub Admin only.
+      tags: [Pets]
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                addPetIDs:
+                  type: array
+                  maxItems: 100
+                  items: { type: string }
+                  description: Pets (from GET /pets, any client) this pet isn't compatible with.
+                removePetIDs:
+                  type: array
+                  maxItems: 100
+                  items: { type: string }
+                  description: Pets to take off its list.
+      responses:
+        '200':
+          description: The pet, with its list after the change
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pet'
+        '400':
+          description: No pets given, a pet listed twice or the pet itself
+        '403':
+          description: Only an Admin or Sub Admin can do this
+        '404':
+          description: Pet not found (or a pet to add)
+        '409':
+          description: A pet would have too many not compatible pets
   /discount-codes:
     get:
       summary: List Discount Codes
@@ -6978,8 +7274,10 @@ paths:
     get:
       summary: List Discounts
       description: >-
-        The discount catalogue (read-only): the discounts a code can unlock. Edit
-        discounts in the apps' Discounts screen.
+        The discount catalogue: the automatic and manual discounts, and those a
+        code can unlock. Create, update and delete them with POST /discounts
+        and PATCH or DELETE /discounts/{id} (the surcharge routes' body), as
+        the apps' Discounts screen does.
       tags: [Discounts]
       responses:
         '200':
@@ -7248,7 +7546,9 @@ paths:
                     When rescheduling to a time that overlaps another appointment (same team member or
                     pet), the API returns 200 with `{ requiresConfirmation: true, warning }` and does NOT
                     apply the change. Re-send with confirmOverlap=true to reschedule anyway. (External API
-                    keys instead apply immediately and get a `warning`.)
+                    keys instead apply immediately and get a `warning`.) Moving it, changing its pets,
+                    service or team, or accepting a request also warns when it would put pets that aren't
+                    compatible with the same team member at overlapping times (`reason: not_compatible_pets`).
       responses:
         '200':
           description: Updated
@@ -7409,7 +7709,9 @@ paths:
         invoices must belong to the same customer, use the same currency, and be fully
         unpaid (paid invoices or invoices that already have payments are rejected so
         payment history is never lost). The merged invoice's due date is the earliest of
-        the originals'.
+        the originals'. Its notes are each original's distinct notes, joined with " / ";
+        your company's Default invoice note (Invoice settings), when the originals carry
+        it, appears once at the end, after a blank line.
 
 
         Deposit deadlines merge the same way: the merged invoice takes the EARLIEST
@@ -9117,7 +9419,7 @@ paths:
     post:
       summary: Duplicate invoice
       description: >-
-        A new unpaid invoice with the same client and lines, dated today, with no payments, tip, surcharges, automatic discounts or appointment links.
+        A new unpaid invoice with the same client and lines, dated today, with no payments, tip, surcharges, automatic discounts or appointment links. It keeps the original's notes and, when your company has a Default invoice note (Invoice settings), ends with the current one (never twice).
       tags: [Invoices]
       parameters:
         - name: id
@@ -9147,7 +9449,12 @@ paths:
                 appointmentIDs: { type: array, items: { type: string }, maxItems: 100 }
                 customerID: { type: string }
                 paymentMethod: { type: string }
-                notes: { type: string }
+                notes:
+                  type: string
+                  description: >-
+                    Notes the client sees on the invoice. Your company's Default
+                    invoice note (Invoice settings), when it has one, goes after them,
+                    separated by a blank line. Omit to get just the default note.
       responses:
         '201':
           description: Created
